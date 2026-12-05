@@ -148,9 +148,12 @@ class HermesConversationEntity(conversation.ConversationEntity):
 
         response = intent.IntentResponse(language=user_input.language)
         response.async_set_speech(reply)
+        # A reply that asks something keeps the satellite listening, so the user can
+        # answer without saying the wake word again.
         return conversation.ConversationResult(
             response=response,
             conversation_id=conversation_id,
+            continue_conversation=reply.rstrip().endswith("?"),
         )
 
 

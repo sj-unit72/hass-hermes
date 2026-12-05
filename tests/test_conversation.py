@@ -84,6 +84,27 @@ def test_voice_request_sends_device_session_header():
     assert session.calls[0]["url"] == "http://bridge.local:8645/v1/chat/completions"
 
 
+def _reply_entity(content: str):
+    entity, session = _entity()
+
+    def post(url, json=None, headers=None, timeout=None):
+        session.calls.append({"url": url, "json": json, "headers": dict(headers or {})})
+        return _FakeResponse({"choices": [{"message": {"role": "assistant", "content": content}}]})
+
+    session.post = post
+    return entity
+
+
+def test_question_reply_keeps_satellite_listening():
+    result = _run(_reply_entity("Which room should I turn off?"), text="lights", device_id="satA")
+    assert result.continue_conversation is True
+
+
+def test_statement_reply_ends_conversation():
+    result = _run(_reply_entity("The lights are off."), text="lights", device_id="satA")
+    assert result.continue_conversation is False
+
+
 def test_two_devices_get_distinct_sessions():
     entity, session = _entity()
     _run(entity, text="hi", device_id="satA")

@@ -51,6 +51,7 @@ def _install_stubs() -> None:
     class ConversationResult:
         response: object
         conversation_id: str | None = None
+        continue_conversation: bool = False
 
     class IntentResponse:
         def __init__(self, language: str) -> None:

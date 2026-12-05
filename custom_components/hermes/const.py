@@ -26,5 +26,10 @@ DEFAULT_SYSTEM_PROMPT = (
 MAX_HISTORY_EXCHANGES = 10
 MAX_TRACKED_CONVERSATIONS = 50
 
+# Per-satellite voice threads: the bridge keeps one Hermes session per
+# Home Assistant device, keyed by this header.
+SESSION_ID_HEADER = "X-Hermes-Session-Id"
+VOICE_SESSION_PREFIX = "voice-"
+
 CHAT_COMPLETIONS_PATH = "/v1/chat/completions"
 MODELS_PATH = "/v1/models"

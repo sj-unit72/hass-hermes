@@ -250,6 +250,8 @@ Settings → Devices & services → Hermes Conversation → **Configure** to twe
 
 History is kept per HA `conversation_id`, capped at 10 user/assistant exchanges. A new conversation_id (timeout, fresh wake, restart) starts fresh history. Up to 50 active conversations are tracked in an LRU cache; older ones are evicted automatically. The full history is shipped on every request — the bridge builds a transcript and feeds it to Hermes so follow-ups have context.
 
+Voice requests from a satellite also carry `X-Hermes-Session-Id: voice-<device_id>`, so each Home Assistant voice device keeps its own Hermes thread across wakes (kitchen and bedroom don't share context). Requests with no device id (typed chat, older HA cores) send no session header and the bridge uses its default. This only takes effect when whatever sits between HA and Hermes forwards the header to the Hermes API server (a bridge that ignores it just behaves as before), and Hermes only honors it when `API_SERVER_KEY` is set on the gateway.
+
 ## Troubleshooting
 
 | Symptom | Likely cause |

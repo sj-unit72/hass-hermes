@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from collections import OrderedDict
 from typing import Any, Literal
 
@@ -29,9 +30,13 @@ from .const import (
     DEFAULT_TIMEOUT,
     MAX_HISTORY_EXCHANGES,
     MAX_TRACKED_CONVERSATIONS,
+    SESSION_ID_HEADER,
+    VOICE_SESSION_PREFIX,
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+_DEVICE_ID_RE = re.compile(r"[A-Za-z0-9_-]+")
 
 
 async def async_setup_entry(
@@ -109,6 +114,9 @@ class HermesConversationEntity(conversation.ConversationEntity):
         headers = {"Content-Type": "application/json"}
         if api_key:
             headers["Authorization"] = f"Bearer {api_key}"
+        voice_session_id = voice_session_id_for(getattr(user_input, "device_id", None))
+        if voice_session_id:
+            headers[SESSION_ID_HEADER] = voice_session_id
         session = async_get_clientsession(self.hass)
         reply: str
         try:
@@ -144,6 +152,21 @@ class HermesConversationEntity(conversation.ConversationEntity):
             response=response,
             conversation_id=conversation_id,
         )
+
+
+def voice_session_id_for(device_id: str | None) -> str | None:
+    """Session id for a satellite's own thread, or None to use the bridge default.
+
+    Device ids from Home Assistant are hex strings; anything else (missing,
+    empty, odd characters, absurdly long) falls back to no header so the bridge
+    applies its default session instead of receiving an untrusted value.
+    """
+    if not isinstance(device_id, str):
+        return None
+    device_id = device_id.strip()
+    if not device_id or len(device_id) > 128 or not _DEVICE_ID_RE.fullmatch(device_id):
+        return None
+    return f"{VOICE_SESSION_PREFIX}{device_id}"
 
 
 def _extract_reply(data: dict[str, Any]) -> str:
